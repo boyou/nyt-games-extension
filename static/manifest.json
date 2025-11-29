@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "NYT Games Helper and Solver",
+  "version": "0.1.0",
+  "description": "Extension to solve or help with NYT games.",
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.nytimes.com/crosswords",
+        "https://www.nytimes.com/crosswords/*",
+        "https://www.nytimes.com/games/*"
+      ],
+      "js": ["content.js"]
+    }
+  ]
+}
