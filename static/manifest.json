@@ -3,6 +3,9 @@
   "name": "NYT Games Helper and Solver",
   "version": "0.1.0",
   "description": "Extension to solve or help with NYT games.",
+  "icons": {
+    "48": "brain.png"
+  },
   "action": {
     "default_popup": "popup.html"
   },
