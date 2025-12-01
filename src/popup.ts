@@ -5,7 +5,14 @@ const solveButton = document.getElementById("solve");
 
 assertNonNull(solveButton);
 
-solveButton.addEventListener("click", () => {
+solveButton.addEventListener("click", async () => {
+  const screenCaptureUrl = await chrome.tabs.captureVisibleTab();
+  const container = document.getElementById("solution-container");
+  assertNonNull(container);
+  const img = document.createElement("img");
+  img.src = screenCaptureUrl;
+  img.style.cssText = "width:200px";
+  container.append(img);
   void chrome.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
     if (tabs[0]?.id == null) {
       return;
