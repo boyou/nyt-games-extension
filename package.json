@@ -7,7 +7,9 @@
   "devDependencies": {
     "@tsconfig/recommended": "^1.0.13",
     "@types/chrome": "^0.1.31",
+    "@types/dotenv-webpack": "^7.0.8",
     "copy-webpack-plugin": "^13.0.1",
+    "dotenv-webpack": "^8.1.1",
     "npx": "^10.2.2",
     "ts-loader": "^9.5.4",
     "ts-node": "^10.9.2",

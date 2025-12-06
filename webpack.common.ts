@@ -1,6 +1,7 @@
 import path from "path";
 import webpack from "webpack";
 import CopyWebpackPlugin from "copy-webpack-plugin";
+import Dotenv from "dotenv-webpack";
 
 const config: webpack.Configuration = {
   entry: {
@@ -31,6 +32,7 @@ const config: webpack.Configuration = {
     new CopyWebpackPlugin({
       patterns: [{ from: "static" }],
     }),
+    new Dotenv(),
   ],
 };
 

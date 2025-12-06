@@ -1,5 +1,5 @@
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
-import * as fs from "node:fs";
+import { GoogleGenAI } from "@google/genai";
+import { assertNonNull } from "~/maybe";
 
 const prompt = `
 Uploaded is the screenshot of a game. You just need me to analyze the board of colored cells in the middle.
@@ -35,19 +35,16 @@ Format the results in JSON (and omit other responses). The fields in the JSON:
 
 `.trim();
 
-async function main(): Promise<void> {
+export async function analyzeBoard(imageData: string): Promise<string> {
   const ai = new GoogleGenAI({
     apiKey: process.env.GOOGLE_AI_API_KEY,
-  });
-  const base64ImageFile = fs.readFileSync("tmp/20251201-pips-easy.png", {
-    encoding: "base64",
   });
 
   const contents = [
     {
       inlineData: {
         mimeType: "image/png",
-        data: base64ImageFile,
+        data: imageData,
       },
     },
     { text: prompt },
@@ -57,7 +54,6 @@ async function main(): Promise<void> {
     model: "gemini-3-pro-image-preview",
     contents: contents,
   });
-  console.log(response.text);
+  assertNonNull(response.text);
+  return response.text;
 }
-
-main();
