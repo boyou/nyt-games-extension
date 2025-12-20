@@ -34,18 +34,32 @@ export interface GameConfiguration {
   dominos: Domino[];
 }
 
+interface DominoPlacement {
+  row: number;
+  column: number;
+  rotation: "0" | "pi / 2" | "pi" | "pi * 3 / 2";
+}
+
 export interface FilledCell extends Cell {
   value: number | "unset";
 }
 
-export function solve(game: GameConfiguration): FilledCell[][] {
-  const result: FilledCell[][] = [];
+export function solve(game: GameConfiguration): {
+  resultingBoard: FilledCell[][];
+  dominoPlacements: DominoPlacement[];
+} {
+  const resultingBoard: FilledCell[][] = [];
   for (let i = 0; i < game.board.numRows; i++) {
     const currentRow: FilledCell[] = [];
     for (let j = 0; j < game.board.numColumns; j++) {
       currentRow.push({ x: i, y: j, value: "unset" });
     }
-    result.push(currentRow);
+    resultingBoard.push(currentRow);
+  }
+
+  const dominoPlacements: DominoPlacement[] = [];
+  for (let i = 0; i < game.dominos.length; i++) {
+    dominoPlacements.push({ row: -1, column: -1, rotation: "0" });
   }
 
   const cellUsable: boolean[][] = [];
@@ -57,33 +71,35 @@ export function solve(game: GameConfiguration): FilledCell[][] {
   }
   const usedDominos: number[] = [];
 
-  function getNeighbors(cell: Cell): Cell[] {
-    const ds = [
-      [-1, 0],
-      [1, 0],
-      [0, -1],
-      [0, 1],
+  type Direction = "UP" | "DOWN" | "LEFT" | "RIGHT";
+
+  function getNeighbors(cell: Cell): { cell: Cell; direction: Direction }[] {
+    const ds: { offset: [number, number]; direction: Direction }[] = [
+      { offset: [-1, 0], direction: "UP" },
+      { offset: [1, 0], direction: "DOWN" },
+      { offset: [0, -1], direction: "LEFT" },
+      { offset: [0, 1], direction: "RIGHT" },
     ];
-    const neighbors: Cell[] = [];
+    const neighbors: { cell: Cell; direction: Direction }[] = [];
     for (const d of ds) {
-      const x = cell.x + d[0],
-        y = cell.y + d[1];
+      const x = cell.x + d.offset[0],
+        y = cell.y + d.offset[1];
       if (
         x >= 0 &&
         x < game.board.numRows &&
         y >= 0 &&
         y < game.board.numColumns &&
-        result[x][y].value === "unset" &&
+        resultingBoard[x][y].value === "unset" &&
         cellUsable[x][y]
       ) {
-        neighbors.push({ x, y });
+        neighbors.push({ cell: { x, y }, direction: d.direction });
       }
     }
     return neighbors;
   }
 
   function dfs() {
-    const numFilledCells = result.reduce(
+    const numFilledCells = resultingBoard.reduce(
       (accumulator, currentValue) =>
         accumulator +
         currentValue
@@ -92,35 +108,67 @@ export function solve(game: GameConfiguration): FilledCell[][] {
       0
     );
     if (numFilledCells / 2 === game.dominos.length) {
-      return validateSolution(game, result);
+      return validateSolution(game, resultingBoard);
     }
     for (let i = 0; i < game.board.numRows; i++) {
       for (let j = 0; j < game.board.numColumns; j++) {
-        if (!cellUsable[i][j] || result[i][j].value !== "unset") {
+        if (!cellUsable[i][j] || resultingBoard[i][j].value !== "unset") {
           continue;
         }
         const neighbors = getNeighbors({ x: i, y: j });
-        for (const neighbor of neighbors) {
+        for (const { cell: neighbor, direction } of neighbors) {
           for (let di = 0; di < game.dominos.length; di++) {
             if (usedDominos.includes(di)) {
               continue;
             }
             usedDominos.push(di);
 
-            result[i][j].value = game.dominos[di].x;
-            result[neighbor.x][neighbor.y].value = game.dominos[di].y;
+            resultingBoard[i][j].value = game.dominos[di].x;
+            resultingBoard[neighbor.x][neighbor.y].value = game.dominos[di].y;
+            dominoPlacements[di].row = i;
+            dominoPlacements[di].column = j;
+            switch (direction) {
+              case "UP":
+                dominoPlacements[di].rotation = "pi * 3 / 2";
+                break;
+              case "DOWN":
+                dominoPlacements[di].rotation = "pi / 2";
+                break;
+              case "LEFT":
+                dominoPlacements[di].rotation = "pi";
+                break;
+              case "RIGHT":
+                dominoPlacements[di].rotation = "0";
+                break;
+            }
             if (dfs()) {
               return true;
             }
 
-            result[i][j].value = game.dominos[di].y;
-            result[neighbor.x][neighbor.y].value = game.dominos[di].x;
+            resultingBoard[i][j].value = game.dominos[di].y;
+            resultingBoard[neighbor.x][neighbor.y].value = game.dominos[di].x;
+            dominoPlacements[di].row = neighbor.x;
+            dominoPlacements[di].column = neighbor.y;
+            switch (direction) {
+              case "UP":
+                dominoPlacements[di].rotation = "pi / 2";
+                break;
+              case "DOWN":
+                dominoPlacements[di].rotation = "pi * 3 / 2";
+                break;
+              case "LEFT":
+                dominoPlacements[di].rotation = "0";
+                break;
+              case "RIGHT":
+                dominoPlacements[di].rotation = "pi";
+                break;
+            }
             if (dfs()) {
               return true;
             }
 
-            result[i][j].value = "unset";
-            result[neighbor.x][neighbor.y].value = "unset";
+            resultingBoard[i][j].value = "unset";
+            resultingBoard[neighbor.x][neighbor.y].value = "unset";
             usedDominos.pop();
           }
         }
@@ -132,7 +180,7 @@ export function solve(game: GameConfiguration): FilledCell[][] {
   }
 
   dfs();
-  return result;
+  return { resultingBoard, dominoPlacements };
 }
 
 export function validateSolution(

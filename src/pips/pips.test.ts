@@ -79,4 +79,6 @@ console.log(
   ])
 );
 
-console.log(solve(game));
+const { resultingBoard, dominoPlacements } = solve(game);
+console.log(resultingBoard);
+console.log(dominoPlacements);
